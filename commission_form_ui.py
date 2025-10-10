@@ -6,7 +6,7 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
     QPushButton, QScrollArea, QLabel, QStatusBar, QGroupBox, QFormLayout,
-    QLineEdit, QFrame, QProgressBar, QCheckBox, QSizePolicy
+    QLineEdit, QFrame, QProgressBar, QCheckBox, QSizePolicy, QMessageBox
 )
 
 from typing import Any, Dict, List
@@ -35,29 +35,25 @@ class UploadWorker(QObject):
             total_selected = len(self._items)
             total_steps = total_selected + 1
             step = 0
+            self.progress.emit(step, total_steps, "Iniciando…")
 
-            for sel_pos, (orig_idx, form) in enumerate(self._items, start=1):
-                try:
-                    updated = get_form_id(form)
-                    self._items[sel_pos - 1] = (orig_idx, updated)
-                    step += 1
-                    self.form_done.emit(orig_idx, updated)
-                    self.progress.emit(step, total_steps, f"Formulario {sel_pos} de {total_selected} completado")
-                except Exception as e:
-                    step += 1
-                    self.progress.emit(step, total_steps, f"Error en formulario {sel_pos}: {e}")
-                    self.form_done.emit(orig_idx, form)
-
-            try:
-                forms_to_save = [f for _, f in self._items]
-                statuses = save_form_ids(forms_to_save)
+            for pos, (orig_idx, form) in enumerate(self._items, start=1):
+                # If get_form_id raises (e.g., chromedriver missing or init failed),
+                # the outer except will catch and emit failed → UI popup.
+                updated = get_form_id(form)
+                self._items[pos - 1] = (orig_idx, updated)
                 step += 1
-                self.progress.emit(step, total_steps, "Guardado en Google Sheets completado")
-                self.finished.emit(statuses)
-            except Exception as e:
-                self.failed.emit(f"Error al guardar en Google Sheets: {e}")
+                self.form_done.emit(orig_idx, updated)
+                self.progress.emit(step, total_steps, f"Formulario {pos} de {total_selected} completado")
+
+            forms_to_save = [f for _, f in self._items]
+            statuses = save_form_ids(forms_to_save)
+            step += 1
+            self.progress.emit(step, total_steps, "Guardado en Google Sheets completado")
+            self.finished.emit(statuses)
 
         except Exception as e:
+            # EVERYTHING funnels here → UI will show a popup
             self.failed.emit(str(e))
 
 
@@ -252,10 +248,20 @@ class MainWindow(QMainWindow):
 
     def _on_upload_failed(self, message: str):
         self.statusBar().showMessage(f"Error durante la subida: {message}", 8000)
+
+        m = QMessageBox(self)
+        m.setIcon(QMessageBox.Icon.Critical)
+        m.setWindowTitle("Error")
+        m.setText("No se pudo ejecutar el navegador.")
+        m.setInformativeText(message)
+        m.setStandardButtons(QMessageBox.StandardButton.Ok)
+        m.exec()
+
         self.btn_upload.setEnabled(True)
         self.btn_fetch.setEnabled(True)
         self.btn_save.setEnabled(True)
         self.progress.setVisible(False)
+        self._upload_running = False
 
     def _cleanup_thread(self):
         self._worker = None

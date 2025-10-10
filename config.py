@@ -45,12 +45,25 @@ def _load_env():
 # Load env before reading os.getenv
 _load_env()
 
+def _find_chromedriver_sidecar() -> str | None:
+    """
+    Only accept a chromedriver that sits next to the EXE (sidecar).
+    Windows: chromedriver.exe
+    macOS/Linux: chromedriver
+    """
+    exe_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path.cwd()
+    for name in ("chromedriver.exe", "chromedriver"):
+        p = exe_dir / name
+        if p.is_file():
+            return str(p)
+    return None
+
 class Config:
     # Base for bundled assets (chromedriver, etc.)
     _BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 
     # Paths
-    SELENIUM_DRIVER_PATH = str((_BASE / "chromedriver-win32" / "chromedriver.exe").resolve())
+    SELENIUM_DRIVER_PATH = _find_chromedriver_sidecar()
 
     # GCP / app settings (now populated from the loaded env)
     GOOGLE_APPLICATION_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")

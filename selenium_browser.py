@@ -9,6 +9,7 @@ from selenium.common.exceptions import (
     ElementClickInterceptedException,
     StaleElementReferenceException,
     TimeoutException,
+    WebDriverException
 )
 from selenium.webdriver.chrome.service import Service as ChromeService  # <-- correct import
 
@@ -28,28 +29,40 @@ class CommissionFormBrowser:
 
     def _setup_driver(self) -> webdriver.Chrome:
         print("[SYSTEM] Setting up the driver...")
-        try:
-            chrome_options = Options()
-            chrome_options.add_argument("--headless=new")
-            chrome_options.add_argument("--window-size=1920,1080")
-            chrome_options.add_argument("--disable-background-networking")
-            chrome_options.add_argument("--disable-notifications")
-            chrome_options.add_argument(
-                "--disable-features=PushMessaging,NotificationTriggers,OnDeviceSpeechRecognition,LiveCaption"
-            )
-            chrome_options.add_experimental_option("excludeSwitches", ["enable-logging"])
+        chrome_options = Options()
+        chrome_options.add_argument("--headless=new")
+        chrome_options.add_argument("--window-size=1920,1080")
+        chrome_options.add_argument("--disable-background-networking")
+        chrome_options.add_argument("--disable-notifications")
+        chrome_options.add_argument(
+            "--disable-features=PushMessaging,NotificationTriggers,OnDeviceSpeechRecognition,LiveCaption"
+        )
+        chrome_options.add_experimental_option("excludeSwitches", ["enable-logging"])
 
+        # 1) Missing chromedriver → hard fail
+        if not Config.SELENIUM_DRIVER_PATH:
+            raise FileNotFoundError(
+                "No se encontró 'chromedriver' junto al ejecutable.\n\n"
+                "Coloca 'chromedriver.exe' (Windows) o 'chromedriver' (macOS/Linux) "
+                "en la misma carpeta donde está la aplicación y vuelve a intentarlo."
+            )
+
+        try:
+            print(f"\t> Using chromedriver: {Config.SELENIUM_DRIVER_PATH}")
             service = ChromeService(executable_path=Config.SELENIUM_DRIVER_PATH)
             driver = webdriver.Chrome(service=service, options=chrome_options)
-
-            url = Config.SELENIUM_DRIVER_URL
-            print(f"\t> Navigating to: {url}")
-            driver.get(url)
-            print("\t> Driver ready!")
-            return driver
+        except WebDriverException as e:
+            # 2) Driver initialization failed → hard fail
+            raise RuntimeError(f"No fue posible iniciar el navegador (Selenium): {e.msg}") from e
         except Exception as e:
-            print(f"Error setting up the driver: {e}")
-            return None
+            raise RuntimeError(f"No fue posible iniciar el navegador (Selenium): {e}") from e
+
+        # Navigate to start URL (keep your _secret_or_env logic)
+        url = Config.SELENIUM_DRIVER_URL
+        print(f"\t> Navigating to: {url}")
+        driver.get(url)
+        print("\t> Driver ready!")
+        return driver
 
     def _teardown(self):
         """Close the Selenium webdriver."""
@@ -101,7 +114,7 @@ class CommissionFormBrowser:
     def _go_home(self):
         """Navigate to the base URL (useful if session is on an unknown page)."""
         try:
-            base = self._get_gcp_secret(Config.SELENIUM_DRIVER_URL_SECRET)
+            base = Config.SELENIUM_DRIVER_URL
         except Exception:
             base = "https://www.evotravelagent.com/dash/user_guide"
         if not self.driver.current_url.startswith("https://www.evotravelagent.com/"):

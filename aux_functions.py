@@ -2,7 +2,22 @@ import requests
 import json
 from selenium_browser import CommissionFormBrowser
 
-FORM_BROWSER = CommissionFormBrowser()
+_BROWSER = None
+
+def _ensure_browser():
+    global _BROWSER
+    # (Re)create if missing or closed
+    if _BROWSER is None or getattr(_BROWSER, "driver", None) is None:
+        _BROWSER = CommissionFormBrowser()  # will raise later if chromedriver missing
+    return _BROWSER
+
+def close_browser():
+    global _BROWSER
+    if _BROWSER:
+        try:
+            _BROWSER.close()
+        finally:
+            _BROWSER = None
 
 ##### Support functions #####
 def call_gcp_function(url:str, payload:dict) -> dict:
@@ -57,7 +72,8 @@ def get_form_id(commission_form:dict) -> dict:
         list: The new list with updated commission forms with their IDs"""
     
     print("Uploading the data and getting the form ID")
-    new_form = FORM_BROWSER.create_commission_form(commission_form)
+    browser = _ensure_browser()    
+    new_form = browser.create_commission_form(commission_form)
     print("\t> Done!\n")
     return new_form
 

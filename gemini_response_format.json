@@ -25,7 +25,7 @@
           "properties": {
             "type": { "type": "STRING", "enum": ["Actividad", "Car", "Cruise", "Hotel", "Package"] },
             "booking_date":       { "type": "STRING" },
-            "supplier": { "type": "STRING", "enum": ["Aeromexico Vacations", "AgentCars", "BedsOnline", "Civitatis", "DISNEY CRUISE", "WALT DISNEY TRAVEL CO INC", "EXPEDIA TAAP - Hotels", "EXPEDIA TAAP - Tours/Packages", "EXPEDIA TAAP - Cars", "Room-Res", "Universal Parks & Resorts", "Viator", "Virgin Voyages", "Grupo XCaret"]},
+            "supplier": { "type": "STRING", "enum": ["Aeromexico Vacations", "AgentCars", "BedsOnline", "Civitatis", "DISNEY CRUISE", "WALT DISNEY TRAVEL CO INC", "EXPEDIA TAAP - Hotels", "EXPEDIA TAAP - Tours/Packages", "EXPEDIA TAAP - Cars", "Room-Res", "Universal Parks & Resorts", "Viator", "Virgin Voyages", "Grupo XCaret", "Vacation Express"]},
             "start_date":         { "type": "STRING" },
             "end_date":           { "type": "STRING" },
             "itinerary_details":  { "type": "STRING", "nullable": true },
